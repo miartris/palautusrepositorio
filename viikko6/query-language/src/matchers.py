@@ -92,8 +92,10 @@ class QueryBuilder():
     def has_fewer_than(self, value, attr):
         return self.add_matcher(HasFewerThan(value, attr))
 
-    def build_query(self):
-        return self._build_query(*self._matchers)
+    def build(self):
+        query = self._build_query(*self._matchers)
+        self._matchers.clear()
+        return query
 
-    def test(self, player):
-        return self.build_query().test(player)
+    def build_query(self):
+        return self.build()
