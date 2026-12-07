@@ -56,6 +56,7 @@ class Kayttoliittyma:
 
     def _suorita_komento(self, komento):
         arvo = 0
+        aiemmat = self._sovelluslogiikka.aiemmat()
 
         try:
             arvo = int(self._syote_kentta.get())
@@ -66,7 +67,7 @@ class Kayttoliittyma:
             Komento.SUMMA: lambda: self._sovelluslogiikka.plus(arvo),
             Komento.EROTUS: lambda: self._sovelluslogiikka.miinus(arvo),
             Komento.NOLLAUS: lambda: self._sovelluslogiikka.nollaa(),
-            Komento.KUMOA : None
+            Komento.KUMOA : lambda: self._sovelluslogiikka.kumoa()
         }
         funktio = funktiot[komento]
         if funktio is not None:
