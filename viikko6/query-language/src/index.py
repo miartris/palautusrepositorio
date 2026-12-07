@@ -1,26 +1,28 @@
 from statistics import Statistics
 from player_reader import PlayerReader
-from matchers import And, HasAtLeast, PlaysIn, Not, All, HasFewerThan, Or
+from matchers import QueryBuilder
 
 def main():
-    url = "https://studies.cs.helsinki.fi/nhlstats/2024-25/players.txt"
+    url = "https://studies.cs.helsinki.fi//nhlstats/2024-25/players.txt"
     reader = PlayerReader(url)
     stats = Statistics(reader)
 
-    matcher = And(
-    HasAtLeast(70, "points"),
-    Or(
-        PlaysIn("COL"),
-        PlaysIn("FLA"),
-        PlaysIn("BOS")
-    )
-)
+    query = QueryBuilder()
 
-    for player in stats.matches(matcher):
+    matcher1 = query.plays_in("NYR").has_at_least(10, "goals").has_fewer_than(20, "goals")
+
+    for player in stats.matches(matcher1):
+        print(player)
+    print("\n")
+
+    query2 = QueryBuilder()
+
+    matcher2 = query2.plays_in("TBL").has_at_least(40, "assists").has_fewer_than(40, "goals")
+
+    for player in stats.matches(matcher2):
         print(player)
 
-    filtered_with_all = stats.matches(All())
-    print(len(filtered_with_all))
+
 
 
 if __name__ == "__main__":
