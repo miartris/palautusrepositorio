@@ -1,6 +1,5 @@
 from abc import ABC, abstractmethod
 from typing import Protocol
-
 from tuomari import Tuomari
 
 
