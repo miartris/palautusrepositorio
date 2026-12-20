@@ -1,6 +1,5 @@
 from kps_tehdas import KPSTehdas
 
-
 def main():
     while True:
         print("Valitse pelataanko"
