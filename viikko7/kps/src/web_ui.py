@@ -20,6 +20,8 @@ SIIRROT = {
     "s": "Sakset",
 }
 
+VOITTOEHTO = "vähintään 3 voittoa ja kahden voiton johto"
+
 
 class Peli:
     def __init__(self) -> None:
@@ -87,16 +89,18 @@ class Peli:
         else:
             tulos = "Tietokone voitti kierroksen"
 
-        if self.tuomari.ekan_pisteet == 5:
+        ekan_pisteet = self.tuomari.ekan_pisteet
+        tokan_pisteet = self.tuomari.tokan_pisteet
+        if ekan_pisteet >= 3 and ekan_pisteet >= tokan_pisteet + 2:
             self.voittaja = "Pelaaja 1" if self.pelimuoto == "pelaajat" else "Sinä"
-        elif self.tuomari.tokan_pisteet == 5:
+        elif tokan_pisteet >= 3 and tokan_pisteet >= ekan_pisteet + 2:
             self.voittaja = "Pelaaja 2" if self.pelimuoto == "pelaajat" else "Tietokone"
 
         if self.voittaja is not None:
             if self.voittaja == "Sinä":
-                self.viesti = "Sinä voitit pelin viidellä voitolla!"
+                self.viesti = f"Sinä voitit pelin: {VOITTOEHTO}!"
             else:
-                self.viesti = f"{self.voittaja} voitti pelin viidellä voitolla!"
+                self.viesti = f"{self.voittaja} voitti pelin: {VOITTOEHTO}!"
         else:
             self.viesti = f"{SIIRROT[eka]} vastaan {SIIRROT[toka]} — {tulos}."
         self.kierrokset.append((SIIRROT[eka], SIIRROT[toka], tulos))
@@ -163,9 +167,9 @@ def _sivu(peli: Peli) -> str:
                 "</form>"
             )
             voittoteksti = (
-                "Sinä voitit pelin viidellä voitolla."
+                f"Sinä voitit pelin: {VOITTOEHTO}."
                 if peli.voittaja == "Sinä"
-                else f"{peli.voittaja} voitti pelin viidellä voitolla."
+                else f"{peli.voittaja} voitti pelin: {VOITTOEHTO}."
             )
             voitto = (
                 '<section id="victory-screen" class="victory" role="status">'
