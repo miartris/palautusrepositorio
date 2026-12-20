@@ -30,6 +30,7 @@ class Peli:
         self.tuomari = Tuomari()
         self.tekoaly: TekoalyRajapinta | None = None
         self.ekan_siirto: str | None = None
+        self.voittaja: str | None = None
         self.viesti = "Valitse pelimuoto aloittaaksesi."
         self.kierrokset: list[tuple[str, str, str]] = []
 
@@ -48,6 +49,8 @@ class Peli:
         self.viesti = "Valitse siirtosi."
 
     def pelaa_siirto(self, siirto: str) -> None:
+        if self.voittaja is not None:
+            return
         if self.pelimuoto is None:
             raise ValueError("Valitse ensin pelimuoto.")
         if siirto not in SIIRROT:
@@ -84,7 +87,18 @@ class Peli:
         else:
             tulos = "Tietokone voitti kierroksen"
 
-        self.viesti = f"{SIIRROT[eka]} vastaan {SIIRROT[toka]} — {tulos}."
+        if self.tuomari.ekan_pisteet == 5:
+            self.voittaja = "Pelaaja 1" if self.pelimuoto == "pelaajat" else "Sinä"
+        elif self.tuomari.tokan_pisteet == 5:
+            self.voittaja = "Pelaaja 2" if self.pelimuoto == "pelaajat" else "Tietokone"
+
+        if self.voittaja is not None:
+            if self.voittaja == "Sinä":
+                self.viesti = "Sinä voitit pelin viidellä voitolla!"
+            else:
+                self.viesti = f"{self.voittaja} voitti pelin viidellä voitolla!"
+        else:
+            self.viesti = f"{SIIRROT[eka]} vastaan {SIIRROT[toka]} — {tulos}."
         self.kierrokset.append((SIIRROT[eka], SIIRROT[toka], tulos))
         self.kierrokset = self.kierrokset[-10:]
 
@@ -108,24 +122,10 @@ def _sivu(peli: Peli) -> str:
         )
         tulostaulu = ""
         historia = ""
+        voitto = ""
     else:
         eka_nimi = "Pelaaja 1" if peli.pelimuoto == "pelaajat" else "Sinä"
         toka_nimi = "Pelaaja 2" if peli.pelimuoto == "pelaajat" else "Tietokone"
-        odottaa = peli.ekan_siirto is not None
-        vuoron_ohje = (
-            "Pelaaja 2, valitse siirtosi."
-            if odottaa
-            else "Pelaaja 1, valitse siirtosi."
-            if peli.pelimuoto == "pelaajat"
-            else "Valitse siirtosi."
-        )
-        ohjaimet = (
-            f'<p class="turn">{vuoron_ohje}</p>'
-            + _siirtopainikkeet()
-            + '<form method="post" action="/reset">'
-            '<button class="secondary">Valitse toinen pelimuoto</button>'
-            "</form>"
-        )
         tulostaulu = (
             '<section class="score" aria-label="Pelitilanne">'
             f'<div><span>{eka_nimi}</span><strong>{peli.tuomari.ekan_pisteet}</strong></div>'
@@ -139,6 +139,40 @@ def _sivu(peli: Peli) -> str:
             for eka, toka, tulos in reversed(peli.kierrokset)
         )
         historia = f"<ul>{historia}</ul>" if historia else ""
+        if peli.voittaja is None:
+            odottaa = peli.ekan_siirto is not None
+            vuoron_ohje = (
+                "Pelaaja 2, valitse siirtosi."
+                if odottaa
+                else "Pelaaja 1, valitse siirtosi."
+                if peli.pelimuoto == "pelaajat"
+                else "Valitse siirtosi."
+            )
+            ohjaimet = (
+                f'<p class="turn">{vuoron_ohje}</p>'
+                + _siirtopainikkeet()
+                + '<form method="post" action="/reset">'
+                '<button class="secondary">Valitse toinen pelimuoto</button>'
+                "</form>"
+            )
+            voitto = ""
+        else:
+            ohjaimet = (
+                '<form method="post" action="/reset">'
+                '<button class="secondary">Pelaa uudelleen</button>'
+                "</form>"
+            )
+            voittoteksti = (
+                "Sinä voitit pelin viidellä voitolla."
+                if peli.voittaja == "Sinä"
+                else f"{peli.voittaja} voitti pelin viidellä voitolla."
+            )
+            voitto = (
+                '<section id="victory-screen" class="victory" role="status">'
+                "<h2>Voitto!</h2>"
+                f"<p>{escape(voittoteksti)}</p>"
+                "</section>"
+            )
 
     viimeisimmat = f'<section class="history"><h2>Viimeisimmät kierrokset</h2>{historia}</section>' if historia else ""
     valittu_pelimuoto = (
@@ -170,6 +204,8 @@ def _sivu(peli: Peli) -> str:
     .score div {{ display: grid; gap: .3rem; padding: .8rem; text-align: center; background: #f5f7fa; border-radius: .6rem; }}
     .score span {{ color: #506078; font-size: .9rem; }}
     .score strong {{ font-size: 1.5rem; }}
+    .victory {{ margin: 1.5rem 0; padding: 1rem; text-align: center; color: #15533d; background: #e7f6ec; border: 2px solid #5cb77b; border-radius: .7rem; }}
+    .victory h2 {{ margin: 0; }}
     .history ul {{ display: grid; gap: .5rem; padding: 0; list-style: none; }}
     .history li {{ display: flex; justify-content: space-between; gap: 1rem; padding: .65rem .8rem; background: #f5f7fa; border-radius: .5rem; }}
     .history li strong {{ text-align: right; }}
@@ -183,6 +219,7 @@ def _sivu(peli: Peli) -> str:
     {valittu_pelimuoto}
     <p class="notice" aria-live="polite">{escape(peli.viesti)}</p>
     {tulostaulu}
+    {voitto}
     {ohjaimet}
     {viimeisimmat}
   </main>
